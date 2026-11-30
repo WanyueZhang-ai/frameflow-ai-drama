@@ -4,7 +4,8 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {Engine,createRun,validateArtifact,AGENTS} from './dist/lib/engine.mjs';
-import {createLiveTools} from './src/providers.mjs';
+import {createLiveTools,request} from './src/providers.mjs';
+import {generateAdaptation} from './dist/lib/adaptation.mjs';
 import {importMemory,compileStoryboard} from './dist/lib/memory.mjs';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
@@ -41,6 +42,12 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,`http://${req.headers.host}`),p=url.pathname;
     if(p==='/api/health')return json(res,200,{ok:true,llm:!!(process.env.LLM_API_KEY&&process.env.LLM_MODEL),tts:!!((process.env.TTS_API_KEY||process.env.LLM_API_KEY)&&process.env.TTS_MODEL),video:!!process.env.VIDEO_API_URL,compose:ffmpeg});
+    if(p==='/api/adapt'&&req.method==='POST'){
+      const input=await body(req),controller=new AbortController();
+      const stop=()=>{if(!res.writableEnded)controller.abort();};res.on('close',stop);
+      try{const artifact=await generateAdaptation(input,process.env,request,controller.signal);return json(res,200,{artifact});}
+      finally{res.off('close',stop);}
+    }
     if(p==='/api/runs'&&req.method==='POST'){const input=await body(req);const run=validateRun(input.run);persist(run);return json(res,201,{id:run.id});}
     const match=/^\/api\/runs\/([a-zA-Z0-9-]+)(?:\/(start|stop))?$/.exec(p);
     if(match){const [,id,action]=match;const run=runs.get(id);if(!run)return json(res,404,{error:'运行记录不存在'});

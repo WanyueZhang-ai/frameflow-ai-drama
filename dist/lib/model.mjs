@@ -9,7 +9,8 @@ const schemas={
 function required(env,key){if(!env[key])throw new Error(`尚未配置 ${key}`);return env[key];}
 export async function generateLLM(stage,ctx,env,request){
   const {run,signal,log}=ctx;const key=required(env,'LLM_API_KEY'),model=required(env,'LLM_MODEL');
-  const system=`你是专业短剧创作团队的${{plan:'制片人',script:'编剧',review:'独立审稿人',storyboard:'分镜导演'}[stage]}。严格遵循创作简报，输出中文，仅返回合法 JSON，不要 Markdown。JSON 结构必须是：${schemas[stage]}。保持角色、服装、道具、地点和事实一致。${stage==='review'?'检查故事逻辑、角色引用、情节连续性。发现严重矛盾时 passed=false；不要为了通过而隐瞒问题。':''}${stage==='storyboard'?`镜头数在 3 到 12 之间，每个镜头 1–30 秒，所有镜头 duration 之和必须等于 ${run.brief.duration} 秒。sceneId 必须引用已有场景。每个镜头必须有 narration，单段中文长度不超过 duration*3 个汉字，以便配音。`:''}`;
+  const language=run.brief.localization?.language;
+  const system=`你是专业短剧创作团队的${{plan:'制片人',script:'编剧',review:'独立审稿人',storyboard:'分镜导演'}[stage]}。严格遵循创作简报，${language?`说明和动作描述用中文，角色姓名沿用本地化设定，dialogue.text 和 narration 必须使用${language}；遵守 brief.localization 中的国家、角色映射与文化约束。`:'输出中文，'}仅返回合法 JSON，不要 Markdown。JSON 结构必须是：${schemas[stage]}。保持角色、服装、道具、地点和事实一致。${stage==='review'?'检查故事逻辑、角色引用、情节连续性。发现严重矛盾时 passed=false；不要为了通过而隐瞒问题。':''}${stage==='storyboard'?`镜头数在 3 到 12 之间，每个镜头 1–30 秒，所有镜头 duration 之和必须等于 ${run.brief.duration} 秒。sceneId 必须引用已有场景。每个镜头必须有 narration，${language?'沿用目标语言对白并适配镜头时长，不要翻译成中文。':'单段中文长度不超过 duration*3 个汉字，以便配音。'}`:''}`;
   const context={brief:{...run.brief,reference:run.brief.reference?'[附图]':''},memory:memoryContext(run),artifacts:Object.fromEntries(Object.entries(run.artifacts).filter(([k])=>['plan','script','review'].includes(k)))};
   let content=[{type:'text',text:JSON.stringify(context)}];
   const references=stage==='storyboard'?run.memory.scenes.filter(s=>s.reference):[];

@@ -13,6 +13,11 @@ export function endpointURL(value){
   return u.href.replace(/\/$/,'');
 }
 export function mediaURL(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password)throw new Error('视频文件需要使用 HTTPS 地址');return u.href;}
+export function validateLanguageConfig(config){
+  const clean={LLM_BASE_URL:endpointURL(config.LLM_BASE_URL),LLM_MODEL:String(config.LLM_MODEL||'').trim(),LLM_API_KEY:String(config.LLM_API_KEY||'').trim()};
+  for(const key of ['LLM_MODEL','LLM_API_KEY'])if(!clean[key])throw new Error(`请填写 ${key}`);
+  return clean;
+}
 export function validateBrowserConfig(config){
   const clean=Object.fromEntries(CONFIG_FIELDS.map(k=>[k,String(config[k]||'').trim()]));
   for(const key of ['LLM_BASE_URL','VIDEO_API_URL','TTS_BASE_URL'])clean[key]=endpointURL(clean[key]);

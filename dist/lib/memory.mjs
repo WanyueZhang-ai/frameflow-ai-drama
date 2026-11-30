@@ -113,6 +113,12 @@ export function requestFingerprint(input) {
 }
 export function restartWithMemory(previous, next) {
   next.memory=copy(ensureMemory(previous));next.memory.summaries=[];
+  if(previous.adaptation)next.adaptation=copy(previous.adaptation);
+  if(next.brief.localization&&previous.artifacts.script){
+    next.artifacts.script=copy(previous.artifacts.script);
+    next.artifacts.plan={summary:'保留已交接的本地化剧本，重新制作下游',tasks:['审稿','分镜设计','视频与配音','合成']};
+    for(const id of ['plan','script'])next.nodes[id]={status:'completed',attempts:0};
+  }
   next.memory.observations=[];return next;
 }
 export function importMemory(run, input={}) {

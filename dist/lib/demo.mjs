@@ -2,6 +2,7 @@ import {sleep} from './engine.mjs';
 export const DEFAULT_BRIEF = {title:'雨夜便利店', idea:'凌晨两点，一位失去记忆的女孩走进一家只在雨夜营业的便利店。店主递给她一把旧伞，伞柄上刻着她的名字。每件被遗忘的物品，都藏着一段等待被找回的人生。结尾要有温柔的反转。', genre:'都市奇幻', style:'电影写实', duration:60, ratio:'16:9', manualReview:true, reference:''};
 const camera=['全景 · 缓慢推近','中景 · 平视固定','特写 · 浅景深','近景 · 侧面跟拍','特写 · 缓慢拉焦','全景 · 缓慢拉远'];
 export function demoScript(brief) {
+  if(brief.localization)throw new Error('本地化剧本已交接，请保留原剧本或使用语言模型重新生成');
   const rain=/雨|便利|记忆/.test(brief.idea);
   const title=brief.title||'未命名的故事';
   const beats=rain?['凌晨两点，林雨推开雨夜便利店的门。货架上的旧物像在等待她。','店主递来一把旧伞，伞柄上刻着“林雨”。她听见记忆中的声音。','林雨想起，店主是年轻时的父亲。她撑开伞走入黎明，店里只剩一张合照。']:[`故事从“${brief.idea.slice(0,55)}”展开。主角在熟悉的地方发现了一个意外线索。`,'主角与守候者发生对话，对线索的误解带来一次选择。','主角重新理解最初的相遇，带着答案离开，留下一处呼应开场的细节。'];
